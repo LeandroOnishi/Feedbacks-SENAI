@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback do Evento - SENAI</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f4f6f8;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      background-color: white;
+      width: 90%;
+      max-width: 400px;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+    .logo {
+      width: 120px;
+      margin-bottom: 10px;
+    }
+    h2 {
+      color: #d10000;
+      margin-bottom: 5px;
+    }
+    p {
+      color: #555;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      text-align: left;
+      margin: 8px 0 4px 4px;
+      font-weight: bold;
+      color: #333;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+    input[type=range] {
+      width: 100%;
+    }
+    .range-value {
+      text-align: center;
+      font-weight: bold;
+      color: #d10000;
+      margin-bottom: 10px;
+    }
+    button {
+      width: 100%;
+      background-color: #d10000;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #b00000;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="img/senai.jpg" class="logo" alt="Logo SENAI">
+    <h2>Feedback do Evento</h2>
+    <p>Projeto de acompanhamento de KPI em tempo real, participe do projeto!</p>
+
+    <form id="feedbackForm">
+      <label for="nome">Nome</label>
+      <input type="text" id="nome" placeholder="Seu nome" required>
+
+      <label for="nivel">Nivel de satisfação de 0 a 100</label>
+      <input type="range" id="nivel" min="0" max="100" value="50">
+      <div class="range-value" id="nivelValor">50%</div>
+
+      <label for="comentario">Comentários</label>
+      <textarea id="comentario" rows="4" placeholder="Digite seu feedback..."></textarea>
+
+      <button type="submit">Enviar Feedback</button>
+    </form>
+  </div>
+
+  <script>
+    // Atualiza o valor do range dinamicamente
+    const rangeInput = document.getElementById('nivel');
+    const rangeValue = document.getElementById('nivelValor');
+    rangeInput.addEventListener('input', () => {
+      rangeValue.textContent = `${rangeInput.value}%`;
+    });
+
+    // Conexão MQTT
+    const options = {
+      username: "MONIT_MOTOR_IC_SENAI",
+      password: "Senai2025",
+      protocolVersion: 4,
+      clean: true
+    };
+
+    const client = mqtt.connect('wss://a27c1935d1434704a1623ddf0b63a5bc.s1.eu.hivemq.cloud:8884/mqtt', options);
+
+    client.on('connect', () => {
+      console.log('✅ Conectado ao broker HiveMQ');
+    });
+
+    client.on('error', (err) => {
+      console.error('❌ Erro MQTT:', err);
+      alert('Erro ao conectar ao servidor. Tente novamente mais tarde.');
+    });
+
+    // Envio do formulário
+    document.getElementById('feedbackForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const dados = {
+        nome: document.getElementById('nome').value.trim(),
+        nivel: parseInt(document.getElementById('nivel').value),
+        comentario: document.getElementById('comentario').value.trim(),
+        timestamp: new Date().toISOString()
+      };
+
+      client.publish('evento/feedback', JSON.stringify(dados), { qos: 1 }, (err) => {
+        if (!err) {
+          alert('✅ Feedback enviado com sucesso!');
+          client.end(); // encerra sessão MQTT
+          document.getElementById('feedbackForm').reset();
+          rangeValue.textContent = "50%";
+        } else {
+          alert('❌ Erro ao enviar feedback.');
+          console.error(err);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
